@@ -94,6 +94,10 @@ export async function createTeam(input: unknown) {
   });
 
   if (memberObjectIds.length > 0) {
+    await Team.updateMany(
+      { _id: { $ne: team._id }, members: { $in: memberObjectIds } },
+      { $pull: { members: { $in: memberObjectIds } } },
+    );
     await User.updateMany(
       { _id: { $in: memberObjectIds } },
       { $set: { team: team._id } },
@@ -132,15 +136,15 @@ export async function suggestWorkouts(userEmail: string) {
     throw Object.assign(new Error('User was not found'), { status: 404 });
   }
 
-  const activities = await Activity.find({ user: user._id }).lean();
-  const activityTypes = new Set(
-    activities.map((activity) => String(activity.type).toLowerCase()),
-  );
+  const recentActivity = await Activity.findOne({ user: user._id })
+    .sort({ occurredAt: -1 })
+    .lean();
+  const recentActivityType = String(recentActivity?.type ?? '').toLowerCase();
 
   let focus = String(user.fitnessGoal).toLowerCase();
-  if (activityTypes.has('strength') || activityTypes.has('weightlifting')) {
+  if (recentActivityType === 'strength' || recentActivityType === 'weightlifting') {
     focus = 'strength';
-  } else if (activityTypes.has('run') || activityTypes.has('cycle') || focus === 'endurance') {
+  } else if (recentActivityType === 'run' || recentActivityType === 'cycle') {
     focus = 'endurance';
   }
 
