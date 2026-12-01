@@ -66,9 +66,10 @@ describe('OctoFit API contract', () => {
     expect(created.status).toBe(201);
     expect(created.body.team).toMatchObject({ name: 'Octocats', mascot: 'Mona' });
     const listed = await request(app).get('/api/teams');
-    expect(listed.body.teams).toHaveLength(1);
-    expect(listed.body.teams[0]).toMatchObject({ name: 'Octocats', mascot: 'Mona' });
-    expect(listed.body.teams[0].members.map((id: string) => id.toString())).toContain(member._id.toString());
+    expect(listed.body.teams).toHaveLength(2);
+    const listedTeam = listed.body.teams.find(({ name }: { name: string }) => name === 'Octocats');
+    expect(listedTeam).toMatchObject({ name: 'Octocats', mascot: 'Mona' });
+    expect(listedTeam.members.map((id: string) => id.toString())).toContain(member._id.toString());
     const [updatedMember, updatedPreviousTeam] = await Promise.all([
       User.findById(member._id).lean(),
       Team.findById(previousTeam._id).lean(),
